@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Shox Market | Kirish</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <style>
+        :root {
+            --bg: #000000;
+            --card-bg: #111111;
+            --text: #ffffff;
+            --accent: #7000ff;
+            --input-bg: #1a1a1a;
+            --border: #222222;
+        }
+
+        body.light-mode {
+            --bg: #f4f4f9;
+            --card-bg: #ffffff;
+            --text: #1f2026;
+            --accent: #7000ff;
+            --input-bg: #ffffff;
+            --border: #e2e5eb;
+        }
+
+        * { box-sizing: border-box; font-family: 'Inter', "Segoe UI", sans-serif; margin: 0; padding: 0; }
+
+        body {
+            min-height: 100vh;
+            background: var(--bg);
+            color: var(--text);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: 0.3s;
+            overflow: hidden;
+        }
+
+        .card {
+            background: var(--card-bg);
+            width: 90%;
+            max-width: 400px;
+            padding: 40px 30px;
+            border-radius: 24px;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+            border: 1px solid var(--border);
+            text-align: center;
+            opacity: 0;
+            transform: translateY(30px);
+        }
+
+        .mode-toggle {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: var(--accent);
+            color: white;
+            border: none;
+            padding: 10px;
+            border-radius: 12px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .logo { font-size: 32px; font-weight: 800; color: var(--accent); margin-bottom: 5px; letter-spacing: -1px; }
+        .subtitle { color: var(--text); opacity: 0.7; margin-bottom: 30px; font-size: 15px; }
+
+        .input-group { text-align: left; margin-bottom: 20px; }
+        label { display: block; font-size: 13px; margin-bottom: 8px; font-weight: 600; color: var(--accent); }
+
+        input {
+            width: 100%;
+            padding: 15px;
+            border-radius: 12px;
+            border: 2px solid var(--border);
+            background: var(--input-bg);
+            color: var(--text);
+            font-size: 16px;
+            outline: none;
+            transition: 0.3s;
+        }
+
+        input:focus { border-color: var(--accent); box-shadow: 0 0 15px rgba(112, 0, 255, 0.2); }
+
+        button {
+            width: 100%;
+            padding: 16px;
+            border-radius: 14px;
+            border: none;
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: 0.3s;
+            margin-bottom: 12px;
+        }
+
+        .btn-main { background: var(--accent); color: white; }
+        .btn-main:hover { opacity: 0.9; transform: translateY(-2px); }
+        .btn-main:active { transform: translateY(0); }
+
+        .btn-ghost { background: transparent; border: 2px dashed var(--accent); color: var(--accent); }
+
+        .hidden { display: none; }
+        #result { font-weight: 600; margin-top: 15px; min-height: 24px; }
+
+        .footer-text { font-size: 12px; color: var(--gray); margin-top: 20px; opacity: 0.5; }
+    </style>
+</head>
+<body>
+
+<button class="mode-toggle" onclick="toggleMode()">🌗</button>
+
+<div class="card">
+    <div class="logo">SHOX MARKET</div>
+    <div class="subtitle">Xush kelibsiz! Davom etish uchun tizimga kiring.</div>
+
+    <div id="step1">
+        <div class="input-group">
+            <label>Telefon raqam</label>
+            <input type="text" id="phone" placeholder="+998 90 123 45 67">
+        </div>
+        <button class="btn-main" onclick="sendCode()">Kod yuborish</button>
+    </div>
+
+    <div id="step2" class="hidden">
+        <div class="input-group">
+            <label>Tasdiqlash kodi</label>
+            <input type="text" id="code" placeholder="0000" maxlength="4" style="text-align: center; font-size: 24px; letter-spacing: 10px;">
+        </div>
+        <button class="btn-main" onclick="verifyCode()">Tasdiqlash</button>
+        <button class="btn-ghost" onclick="showCode()">📱 Kodni ko‘rish</button>
+    </div>
+
+    <div id="result"></div>
+    <p class="footer-text">Xavfsiz ulanish o'rnatildi</p>
+</div>
+
+<script>
+let generatedCode = null;
+
+// Dark Mode funksiyasi
+function toggleMode() {
+    document.body.classList.toggle('light-mode');
+    localStorage.setItem('theme', document.body.classList.contains('light-mode') ? 'light' : 'dark');
+}
+
+// Xotiradan mavzuni yuklash
+if(localStorage.getItem('theme') === 'light') document.body.classList.add('light-mode');
+
+// Agar kirgan bo'lsa yo'naltirish
+if(localStorage.getItem("isLoggedIn") === "true"){
+    window.location.href = "shop.html";
+}
+
+// Sahifa animatsiyasi
+window.onload = () => {
+    gsap.to(".card", { duration: 1, opacity: 1, y: 0, ease: "power4.out" });
+    gsap.from(".logo", { duration: 1, opacity: 0, scale: 0.8, delay: 0.3 });
+};
+
+function sendCode() {
+    const phone = document.getElementById("phone").value;
+    if(phone.length < 9) return alert("To'g'ri telefon raqam kiriting");
+
+    generatedCode = Math.floor(1000 + Math.random() * 9000);
+    console.log("SMS Kod:", generatedCode);
+
+    gsap.to("#step1", { duration: 0.4, opacity: 0, x: -20, onComplete: () => {
+        document.getElementById("step1").classList.add("hidden");
+        document.getElementById("step2").classList.remove("hidden");
+        gsap.from("#step2", { duration: 0.4, opacity: 0, x: 20 });
+    }});
+}
+
+function verifyCode() {
+    const code = document.getElementById("code").value;
+    const phone = document.getElementById("phone").value;
+    const result = document.getElementById("result");
+
+    if(code == generatedCode) {
+        localStorage.setItem("isLoggedIn", "true");
+        localStorage.setItem("phone", phone);
+        result.style.color = "#00ff88";
+        result.innerText = "✅ Muvaffaqiyatli!";
+        
+        gsap.to(".card", { duration: 0.5, scale: 0.9, opacity: 0, delay: 0.5, onComplete: () => {
+            window.location.href = "shop.html";
+        }});
+    } else {
+        result.style.color = "#ff4d4d";
+        result.innerText = "❌ Kod noto‘g‘ri";
+        gsap.fromTo("#code", { x: -10 }, { x: 10, duration: 0.1, repeat: 5, yoyo: true });
+    }
+}
+
+function showCode() { 
+    if(generatedCode) alert("Sizning kodingiz: " + generatedCode); 
+}
+</script>
+
+</body>
+</html>

@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Shox Market | Admin Panel</title>
+    <link rel="shortcut icon" href="img/favicom.png" type="image/x-icon">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+        :root {
+            --bg: #000000;
+            --card-bg: #111111;
+            --text: #ffffff;
+            --accent: #7000ff;
+            --gray: #888888;
+            --border: #222222;
+            --input-bg: #1a1a1a;
+        }
+
+        body.light-mode {
+            --bg: #f4f4f9;
+            --card-bg: #ffffff;
+            --text: #1f2026;
+            --accent: #7000ff;
+            --gray: #666666;
+            --border: #e2e5eb;
+            --input-bg: #ffffff;
+        }
+
+        body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--text); margin: 0; padding: 20px; transition: 0.3s; }
+        
+        #loginOverlay { position: fixed; inset: 0; background: var(--accent); display: flex; align-items: center; justify-content: center; z-index: 2000; }
+        .login-box { background: var(--card-bg); padding: 40px; border-radius: 24px; text-align: center; width: 90%; max-width: 350px; box-shadow: 0 10px 40px rgba(0,0,0,0.5); }
+        
+        .container { max-width: 600px; margin: 0 auto; }
+        
+        header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .mode-toggle { background: var(--accent); color: white; border: none; padding: 8px 12px; border-radius: 8px; cursor: pointer; }
+
+        .card { background: var(--card-bg); padding: 30px; border-radius: 20px; border: 1px solid var(--border); margin-bottom: 20px; }
+        h2 { font-size: 22px; margin: 0 0 20px; color: var(--accent); }
+        
+        .input-group { margin-bottom: 15px; }
+        label { display: block; font-size: 13px; margin-bottom: 5px; color: var(--gray); font-weight: 600; }
+        input, textarea { width: 100%; padding: 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--input-bg); color: var(--text); font-size: 15px; box-sizing: border-box; outline: none; }
+        input:focus, textarea:focus { border-color: var(--accent); }
+        
+        #map { height: 200px; border-radius: 12px; margin: 10px 0; border: 1px solid var(--border); }
+        
+        .btn-main { background: var(--accent); color: white; border: none; padding: 14px; border-radius: 12px; font-size: 16px; font-weight: 600; cursor: pointer; width: 100%; transition: 0.3s; }
+        .btn-main:hover { opacity: 0.9; transform: translateY(-2px); }
+        
+        .product-item { background: var(--card-bg); border-radius: 16px; padding: 12px; display: flex; align-items: center; gap: 15px; margin-bottom: 12px; border: 1px solid var(--border); }
+        .product-item img { width: 60px; height: 60px; border-radius: 10px; object-fit: cover; }
+        .info { flex: 1; }
+        .info .name { font-weight: 600; font-size: 14px; display: block; }
+        .info .price { color: var(--accent); font-weight: 700; font-size: 13px; }
+        
+        .actions { display: flex; gap: 8px; }
+        .btn-icon { border: none; width: 35px; height: 35px; border-radius: 8px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: 0.2s; }
+        .edit { background: rgba(112, 0, 255, 0.1); color: var(--accent); }
+        .delete { background: rgba(255, 77, 77, 0.1); color: #ff4d4d; }
+    </style>
+</head>
+<body>
+
+<div id="loginOverlay">
+    <div class="login-box">
+        <h1 style="color: white; margin-bottom: 10px;">SHOX</h1>
+        <h3 style="color: var(--text); margin-bottom: 20px;">Admin Paneli</h3>
+        <input type="password" id="adminPass" placeholder="Parol: sh" style="text-align: center;">
+        <button class="btn-main" style="margin-top: 15px;" onclick="checkLogin()">Kirish</button>
+    </div>
+</div>
+
+<div class="container">
+    <header>
+        <h1 style="color: var(--accent); margin: 0; font-size: 24px;">Admin</h1>
+        <button class="mode-toggle" onclick="toggleMode()">🌙  ☀️</button>
+    </header>
+
+    <div class="card">
+        <h2 id="formTitle">Yangi mahsulot</h2>
+        <input type="hidden" id="editIndex" value="-1">
+        
+        <div class="input-group">
+            <label>Mahsulot nomi</label>
+            <input type="text" id="pName" placeholder="iPhone 15 Pro">
+        </div>
+        
+        <div class="input-group">
+            <label>Narxi (so'mda)</label>
+            <input type="number" id="pPrice" placeholder="12000000">
+        </div>
+
+        <div class="input-group">
+            <label>Telefon raqam</label>
+            <input type="text" id="pPhone" placeholder="+998 90 123 45 67">
+        </div>
+
+        <div class="input-group">
+            <label>Mahsulot haqida (tavsif)</label>
+            <textarea id="pDesc" rows="3" placeholder="Holati yangi, kafolati bor..."></textarea>
+        </div>
+
+        <div class="input-group">
+            <label>Xaritada manzil</label>
+            <div id="map"></div>
+        </div>
+
+        <div class="input-group">
+            <label>Rasm yuklash</label>
+            <input type="file" id="pImage" accept="image/*">
+        </div>
+
+        <button class="btn-main" onclick="saveProduct()" id="saveBtn">Sotuvga qo'shish</button>
+    </div>
+
+    <div id="adminList"></div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+    let coords = { lat: 41.3111, lng: 69.2797 };
+    const map = L.map('map').setView([coords.lat, coords.lng], 12);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
+    let marker = L.marker(coords).addTo(map);
+    
+    map.on('click', e => { 
+        coords = e.latlng; 
+        marker.setLatLng(coords); 
+    });
+
+    function toggleMode() {
+        document.body.classList.toggle('light-mode');
+        localStorage.setItem('adminTheme', document.body.classList.contains('light-mode') ? 'light' : 'dark');
+    }
+    if(localStorage.getItem('adminTheme') === 'light') document.body.classList.add('light-mode');
+
+    function checkLogin() {
+        if(document.getElementById('adminPass').value === "sh") {
+            document.getElementById('loginOverlay').style.display = 'none';
+        } else {
+            alert("Parol noto'g'ri!");
+        }
+    }
+
+    function saveProduct() {
+        const idx = parseInt(document.getElementById('editIndex').value);
+        const name = document.getElementById('pName').value;
+        const price = document.getElementById('pPrice').value;
+        const phone = document.getElementById('pPhone').value;
+        const desc = document.getElementById('pDesc').value;
+        const file = document.getElementById('pImage').files[0];
+
+        if(!name || !price) return alert("Nomi va narxini kiriting!");
+
+        let products = JSON.parse(localStorage.getItem('products') || '[]');
+        
+        const process = (imgData) => {
+            const data = { 
+                name, 
+                price: parseInt(price).toLocaleString('ru-RU') + " so'm",
+                rawPrice: price,
+                phone, 
+                desc,
+                loc: coords, 
+                img: imgData || (idx > -1 ? products[idx].img : 'https://via.placeholder.com/150') 
+            };
+
+            if(idx > -1) products[idx] = data; else products.push(data);
+
+            localStorage.setItem('products', JSON.stringify(products));
+            resetForm();
+            renderAdmin();
+        };
+
+        if(file) {
+            const reader = new FileReader();
+            reader.onload = e => process(e.target.result);
+            reader.readAsDataURL(file);
+        } else process();
+    }
+
+    function editP(i) {
+        const products = JSON.parse(localStorage.getItem('products'));
+        const p = products[i];
+        document.getElementById('pName').value = p.name;
+        document.getElementById('pPrice').value = p.rawPrice || p.price.replace(/\D/g,'');
+        document.getElementById('pPhone').value = p.phone;
+        document.getElementById('pDesc').value = p.desc || '';
+        document.getElementById('editIndex').value = i;
+        coords = p.loc;
+        marker.setLatLng(coords);
+        map.setView([coords.lat, coords.lng], 14);
+        document.getElementById('formTitle').innerText = "Tahrirlash";
+        document.getElementById('saveBtn').innerText = "O'zgarishni saqlash";
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function deleteP(i) {
+        if(confirm("Mahsulotni o'chirmoqchimisiz?")) {
+            let p = JSON.parse(localStorage.getItem('products'));
+            p.splice(i, 1);
+            localStorage.setItem('products', JSON.stringify(p));
+            renderAdmin();
+        }
+    }
+
+    function resetForm() {
+        document.getElementById('pName').value = '';
+        document.getElementById('pPrice').value = '';
+        document.getElementById('pPhone').value = '';
+        document.getElementById('pDesc').value = '';
+        document.getElementById('pImage').value = '';
+        document.getElementById('editIndex').value = '-1';
+        document.getElementById('formTitle').innerText = "Yangi mahsulot";
+        document.getElementById('saveBtn').innerText = "Sotuvga qo'shish";
+    }
+
+    function renderAdmin() {
+        const list = document.getElementById('adminList');
+        const products = JSON.parse(localStorage.getItem('products') || '[]');
+        list.innerHTML = "<h3 style='margin: 20px 0;'>Ro'yxat (" + products.length + ")</h3>";
+        products.forEach((p, i) => {
+            list.innerHTML += `
+            <div class="product-item">
+                <img src="${p.img}">
+                <div class="info">
+                    <span class="name">${p.name}</span>
+                    <span class="price">${p.price}</span>
+                </div>
+                <div class="actions">
+                    <button class="btn-icon edit" onclick="editP(${i})">✎</button>
+                    <button class="btn-icon delete" onclick="deleteP(${i})">🗑</button>
+                </div>
+            </div>`;
+        });
+    }
+
+    renderAdmin();
+</script>
+</body>
+</html>

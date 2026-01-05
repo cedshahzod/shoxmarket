@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Shox Market | Shop</title>
+    <link rel="shortcut icon" href="img/favicom.png" type="image/x-icon">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+        :root {
+            --bg: #000000;
+            --card-bg: #111111;
+            --text: #ffffff;
+            --accent: #7000ff;
+            --gray: #888888;
+            --border: #222222;
+            --success: #00ff88;
+            --danger: #ff4d4d;
+        }
+
+        body.light-mode {
+            --bg: #f4f4f9;
+            --card-bg: #ffffff;
+            --text: #1f2026;
+            --accent: #7000ff;
+            --gray: #666666;
+            --border: #e2e5eb;
+        }
+
+        body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--text); margin: 0; padding: 20px; transition: 0.3s; padding-bottom: 80px; }
+        
+        header { max-width: 1200px; margin: 0 auto 20px; }
+        .top-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .logo-area { display: flex; align-items: center; gap: 10px; }
+        .logo-area img { width: 40px; height: 40px; border-radius: 8px; }
+        
+        .header-btns { display: flex; gap: 10px; }
+        .icon-btn { background: var(--card-bg); border: 1px solid var(--border); color: var(--text); padding: 10px; border-radius: 12px; cursor: pointer; display: flex; align-items: center; }
+
+        .search-container { max-width: 1200px; margin: 0 auto 30px; }
+        .search-input { width: 100%; padding: 15px 20px; border-radius: 15px; border: 2px solid var(--border); background: var(--card-bg); color: var(--text); font-size: 16px; outline: none; box-sizing: border-box; }
+        .search-input:focus { border-color: var(--accent); }
+
+        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 15px; max-width: 1200px; margin: 0 auto; }
+        .item { background: var(--card-bg); border-radius: 15px; overflow: hidden; border: 1px solid var(--border); cursor: pointer; transition: 0.3s; }
+        .item:hover { transform: translateY(-5px); border-color: var(--accent); }
+        .item img { width: 100%; height: 180px; object-fit: cover; }
+        .content { padding: 12px; }
+        .price { font-size: 16px; font-weight: 800; color: var(--accent); }
+
+        .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.85); z-index: 1000; padding: 20px; align-items: center; justify-content: center; backdrop-filter: blur(8px); }
+        .modal-content { background: var(--card-bg); width: 100%; max-width: 450px; border-radius: 25px; position: relative; border: 1px solid var(--border); max-height: 90vh; overflow-y: auto; }
+        .modal-body { padding: 25px; }
+        .close-btn { position: absolute; top: 15px; right: 15px; background: rgba(128,128,128,0.3); border: none; color: white; width: 35px; height: 35px; border-radius: 50%; cursor: pointer; z-index: 11; }
+
+        .kyc-form input { width: 100%; padding: 12px; margin-bottom: 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg); color: var(--text); box-sizing: border-box; }
+        .btn-action { background: var(--accent); color: white; border: none; width: 100%; padding: 14px; border-radius: 12px; font-weight: 700; cursor: pointer; margin-top: 10px; }
+        
+        .profile-card { text-align: center; }
+        .avatar-box { position: relative; width: 90px; height: 90px; margin: 0 auto 15px; }
+        .avatar-box img { width: 100%; height: 100%; border-radius: 50%; border: 2px solid var(--accent); object-fit: cover; }
+        .upload-tag { position: absolute; bottom: 0; right: 0; background: var(--accent); width: 28px; height: 28px; border-radius: 50%; font-size: 14px; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+
+        .info-row { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
+        .info-row span:last-child { font-weight: 600; color: var(--accent); }
+        .verified-badge { background: rgba(0, 255, 136, 0.1); color: var(--success); padding: 5px 12px; border-radius: 20px; font-size: 12px; display: inline-block; margin-bottom: 15px; }
+
+        @media (max-width: 480px) { .grid { grid-template-columns: repeat(2, 1fr); } }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="top-bar">
+        <div class="logo-area">
+            <img src="img/favicom.png" alt="Logo">
+            <h1 style="color: var(--accent); margin: 0; font-size: 20px;">SHOX</h1>
+        </div>
+        <div class="header-btns">
+            <button class="icon-btn" onclick="toggleMode()">🌓</button>
+            <button class="icon-btn" onclick="openProfile()">👤 Profil</button>
+        </div>
+    </div>
+    <div class="search-container">
+        <input type="text" class="search-input" id="searchInput" placeholder="Mahsulot qidirish..." onkeyup="filterProducts()">
+    </div>
+</header>
+
+<div class="grid" id="shopGrid"></div>
+
+<div id="profileModal" class="modal" onclick="closeM('profileModal')">
+    <div class="modal-content" onclick="event.stopPropagation()">
+        <button class="close-btn" onclick="document.getElementById('profileModal').style.display='none'">&times;</button>
+        <div class="modal-body" id="profileContent"></div>
+    </div>
+</div>
+
+<script>
+    let allProducts = [];
+
+    function toggleMode() {
+        document.body.classList.toggle('light-mode');
+        localStorage.setItem('theme', document.body.classList.contains('light-mode') ? 'light' : 'dark');
+    }
+    if(localStorage.getItem('theme') === 'light') document.body.classList.add('light-mode');
+
+    function openProfile() {
+        const kyc = JSON.parse(localStorage.getItem('userKYC'));
+        const modal = document.getElementById('profileModal');
+        const content = document.getElementById('profileContent');
+
+        if (!kyc) {
+            content.innerHTML = `
+                <h2 style="margin-top:0">Shaxsni tasdiqlash</h2>
+                <p style="color:var(--gray); font-size:14px">Davom etish uchun pasport ma'lumotlarini kiriting</p>
+                <div class="kyc-form">
+                    <input type="text" id="kName" placeholder="Ism">
+                    <input type="text" id="kSurname" placeholder="Familya">
+                    <input type="text" id="kPassport" placeholder="Pasport seriya va raqami (AA1234567)">
+                    <input type="text" id="kBirth" placeholder="Tug'ilgan sana (01.01.2000)">
+                    <button class="btn-action" onclick="saveKYC()">Tasdiqlash</button>
+                </div>
+            `;
+        } else {
+            const avatar = localStorage.getItem('userAvatar') || 'https://cdn-icons-png.flaticon.com/512/3135/3135715.png';
+            content.innerHTML = `
+                <div class="profile-card">
+                    <div class="avatar-box">
+                        <img id="pAvatar" src="${avatar}">
+                        <label class="upload-tag">📷<input type="file" hidden onchange="upAv(this)"></label>
+                    </div>
+                    <div class="verified-badge">Tasdiqlangan foydalanuvchi ✅</div>
+                    <div class="info-row"><span>Ism:</span> <span>${kyc.name}</span></div>
+                    <div class="info-row"><span>Familya:</span> <span>${kyc.surname}</span></div>
+                    <div class="info-row"><span>ID raqam:</span> <span>#${kyc.id}</span></div>
+                    <div class="info-row"><span>Pasport:</span> <span>${kyc.passport.substring(0,4)}***</span></div>
+                    <div class="info-row"><span>Tel:</span> <span>${localStorage.getItem('phone') || 'Aniqlanmagan'}</span></div>
+                    <button class="btn-action" style="background:var(--danger); margin-top:20px" onclick="logout()">Chiqish</button>
+                </div>
+            `;
+        }
+        modal.style.display = 'flex';
+    }
+
+    function saveKYC() {
+        const name = document.getElementById('kName').value;
+        const surname = document.getElementById('kSurname').value;
+        const passport = document.getElementById('kPassport').value;
+        
+        if(!name || !surname || !passport) return alert("Barcha maydonlarni to'ldiring!");
+
+        const kycData = {
+            name, surname, passport,
+            id: Math.floor(100000 + Math.random() * 900000),
+            date: new Date().toLocaleDateString()
+        };
+        localStorage.setItem('userKYC', JSON.stringify(kycData));
+        openProfile();
+    }
+
+    function upAv(input) {
+        if (input.files && input.files[0]) {
+            const reader = new FileReader();
+            reader.onload = e => {
+                document.getElementById('pAvatar').src = e.target.result;
+                localStorage.setItem('userAvatar', e.target.result);
+            };
+            reader.readAsDataURL(input.files[0]);
+        }
+    }
+
+    function logout() {
+        if(confirm("Hisobdan chiqasizmi?")) {
+            localStorage.clear();
+            window.location.reload();
+        }
+    }
+
+    function renderShop() {
+        const grid = document.getElementById('shopGrid');
+        const products = JSON.parse(localStorage.getItem('products') || '[]');
+        if(products.length === 0) {
+            grid.innerHTML = "<p style='grid-column:1/-1; text-align:center'>Mahsulot yo'q</p>";
+            return;
+        }
+        grid.innerHTML = products.map(p => `
+            <div class="item">
+                <img src="${p.img}">
+                <div class="content">
+                    <div style="font-size:14px; margin-bottom:5px">${p.name}</div>
+                    <div class="price">${p.price}</div>
+                </div>
+            </div>
+        `).join('');
+    }
+
+    function closeM(id) { document.getElementById(id).onclick = (e) => { if(e.target.id === id) document.getElementById(id).style.display='none'; } }
+
+    renderShop();
+</script>
+</body>
+</html>
